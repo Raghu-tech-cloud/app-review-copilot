@@ -3,7 +3,6 @@
 **Type any Play Store app name. The website collects its recent reviews, reads a fair sample with AI, and shows what users complain about, how it changes month by month, and what to fix first. It can also compare up to 4 apps.**
 
 - **Live website:** _add your Streamlit link_
-- **Demo video (2 min):** _add Loom link_
 - **Author:** Dharavathu Raghu, B.Tech Biological Engineering, IIT Madras
 
 ---
@@ -54,9 +53,49 @@ flowchart LR
 
 ---
 
-## 4. Results
+## 4. Results (real run, December 2026)
 
-_Fill after running the live website: main findings for the apps you analysed._
+### One app: Tata 1mg
+
+6,522 Play Store reviews from 13 Sep to 11 Dec 2026. The AI read a fair sample of 400.
+
+![Top fixes](screenshots/2-top-fixes.png)
+
+**What unhappy (1–2★) users complain about:**
+
+| Problem | Share of unhappy users |
+|---|---|
+| Late delivery | 29% |
+| Poor customer support | 26% |
+| Unexpected order cancellations | 14% |
+| Payment and refund issues | 12% |
+| Unreliable delivery partners | 6% |
+| Limited medicine availability | 5% |
+
+![Problems](screenshots/3-problems.png)
+
+**Trend:** in early December, support complaints rose to 7% of all reviews (from 3–4% in Sep–Nov) and late delivery to 6% (from 3%). Both are based on 14+ reviews in each month, so they are real changes, not chance.
+
+![Month by month](screenshots/4-month-by-month.png)
+
+The website shows exactly which reviews were read:
+
+![Reviews used](screenshots/1-reviews-used.png)
+
+### Comparing apps: Tata 1mg vs PharmEasy vs Netmeds
+
+Problems picked: late delivery, refund issues, poor customer support.
+
+| App | Complaints per 100 reviews | Play Store rating |
+|---|---|---|
+| Tata 1mg | 7 | 4.6 |
+| PharmEasy | 26 | 4.5 |
+| Netmeds | 28 | 4.4 |
+
+The star ratings are almost the same (4.4–4.6), but the complaints differ by about 4 times. Reviews show what star ratings hide.
+
+![Compare ranking](screenshots/5-compare-ranking.png)
+![Compare problems](screenshots/6-compare-problems.png)
 
 ## 5. User feedback
 
