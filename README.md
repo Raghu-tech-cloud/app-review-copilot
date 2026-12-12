@@ -2,7 +2,7 @@
 
 **Type any Play Store app name. The website collects its recent reviews, reads a fair sample with AI, and shows what users complain about, how it changes month by month, and what to fix first. It can also compare up to 4 apps.**
 
-- **Live website:** _add your Streamlit link_
+- **Live website:** https://app-review-copilot.streamlit.app
 - **Author:** Dharavathu Raghu, B.Tech Biological Engineering, IIT Madras
 
 ---
