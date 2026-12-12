@@ -19,7 +19,7 @@
 ## 2. How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[App name] --> B[Find app on<br/>Play Store]
     B --> C[Collect all reviews<br/>from last N months]
     C --> D[Fair sample<br/>per month]
