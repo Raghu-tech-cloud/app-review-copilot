@@ -30,7 +30,7 @@ flowchart LR
 ```
 
 1. **Collect:** finds the app by name and downloads every Google Play review (India, English) from the chosen months. No user names are saved.
-2. **Sample fairly:** reviews are grouped by month. From each month, the AI reads up to N random reviews (default 80). By default, up to 60% of each month's sample is 1★–2★ reviews, because complaints explain the problems.
+2. **Sample fairly:** reviews are grouped by month (or by week for very popular apps, where the data covers only a few weeks). From each period, the AI reads up to N random reviews (default 120). By default, up to 60% of each month's sample is 1★–2★ reviews, because complaints explain the problems.
 3. **Weight back:** each review read counts for the number of reviews it stands for. So all percentages match the real month. The website shows, for every month and star, how many reviews existed and how many were read.
 4. **Find themes:** the AI reads 100 random reviews and proposes 8–14 themes for that app (shared themes when comparing apps).
 5. **Tag:** the AI tags each sampled review, marks users who say they will leave, and copies one short quote.
@@ -48,6 +48,8 @@ flowchart LR
 | AI cites a review that does not exist | Unknown review IDs are removed |
 | Unfair sample | Random sample per month, weighted back |
 | Reviews are opinions, not facts | Ranking is labelled "based on what users report" |
+| Small numbers look like trends | Every % shows how many reviews it is based on; below 5 it is marked, and the AI may not call it a trend |
+| Very popular apps | At most 15,000 reviews per app; the site warns when this covers less than the chosen months |
 | Free AI limit | Reviews sent in batches of 40; results cached for 6 hours |
 
 ---

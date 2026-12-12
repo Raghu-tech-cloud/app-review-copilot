@@ -152,6 +152,15 @@ def sample_month(df: pd.DataFrame, n: int, focus: bool, rng: random.Random):
     return pd.concat(parts) if parts else df.iloc[0:0].assign(weight=[])
 
 
+def add_period(df):
+    """Group by month, or by week when the data covers less than ~6 weeks."""
+    d = pd.to_datetime(df["date"])
+    if (d.max() - d.min()).days < 45:
+        monday = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d")
+        return df.assign(month="Week of " + monday), "week"
+    return df, "month"
+
+
 def make_sample(df, per_month, focus, seed):
     rng = random.Random(seed)
     months = sorted(df["month"].unique())
@@ -161,7 +170,7 @@ def make_sample(df, per_month, focus, seed):
         mdf = df[df["month"] == m]
         s = sample_month(mdf, per, focus, rng)
         parts.append(s)
-        row = {"Month": m}
+        row = {"Period": m}
         for st_ in range(1, 6):
             row[f"{st_}★ all → read"] = f"{(mdf.stars == st_).sum()} → {(s.stars == st_).sum()}"
         row["Total"] = f"{len(mdf)} → {len(s)}"
@@ -221,6 +230,10 @@ Reviews:
     return pd.DataFrame(rows)
 
 
+def low(df):
+    return df[df["stars"] <= 2]
+
+
 def wshare(df: pd.DataFrame, mask) -> float:
     w = df["weight"].sum()
     return float(df.loc[mask, "weight"].sum() / w) if w else 0.0
@@ -236,14 +249,17 @@ def recommend(app, tagged, themes, months):
     brief = []
     for k in pains:
         ex = tagged[has(tagged, k)].head(4)
-        item = {"theme": themes[k]["label"], "share": f"{wshare(tagged, has(tagged, k)):.0%}",
+        item = {"theme": themes[k]["label"], "share_of_all_reviews": f"{wshare(tagged, has(tagged, k)):.0%}",
+                "share_of_1_2_star_reviews": f"{wshare(low(tagged), has(low(tagged), k)):.0%}",
+                "reviews_read_with_theme": int(has(tagged, k).sum()),
                 "examples": [{"id": r.id, "quote": r.quote} for r in ex.itertuples()]}
         if len(months) > 1:
-            item["by_month"] = {m: f"{wshare(tagged[tagged.month == m], has(tagged[tagged.month == m], k)):.0%}" for m in months}
+            item["by_period"] = {m: {"share": f"{wshare(tagged[tagged.month == m], has(tagged[tagged.month == m], k)):.0%}",
+                                     "reviews_read": int(has(tagged[tagged.month == m], k).sum())} for m in months}
         brief.append(item)
     p = f"""You are a product manager at "{app}". Shares below were computed by code from user reviews; do not change them.
 {json.dumps(brief, ensure_ascii=False)}
-Recommend the 3 product fixes with the biggest impact. If a problem is rising month by month, say so.
+Recommend the 3 product fixes with the biggest impact. Only call a problem rising or falling if BOTH periods have at least 5 reviews read with that theme AND the share changes by at least 3 points; otherwise do not mention a trend for it.
 Return ONLY JSON: {{"headline":"one sentence with a number from the data","fixes":[{{"title":"short","why":"1-2 plain sentences","ids":["review ids from the examples"],"metric":"one metric to track"}}]}}"""
     try:
         rec = ask_ai(p)
@@ -258,13 +274,13 @@ Return ONLY JSON: {{"headline":"one sentence with a number from the data","fixes
 # ---------------------------------------------------------------- page
 st.title("📊 App Review Copilot")
 st.write("Type any Play Store app. The website collects its recent reviews, reads a fair sample with AI, "
-         "and shows what users complain about, how it changes month by month, and what to fix first.")
+         "and shows what users complain about, how it changes over time, and what to fix first.")
 
 with st.sidebar:
     st.header("Settings")
     mode = st.radio("What do you want?", ["Analyze one app", "Compare apps"])
     months = st.slider("Months of reviews", 1, 6, 3)
-    per_month = st.slider("Reviews the AI reads per month (per app)", 30, 200, 80, step=10,
+    per_month = st.slider("Reviews the AI reads per month or week (per app)", 30, 200, 120, step=10,
                           help="More = more accurate, but slower and uses more of the free AI limit.")
     focus = st.toggle("Read extra 1★–2★ reviews", value=True,
                       help="Complaints are rare but explain problems. Percentages are weighted back so they stay fair.")
@@ -293,11 +309,11 @@ if go:
                 st.error(f"No Play Store app found for “{n}”.")
                 st.stop()
             bar.progress(0.05, f"Collecting reviews of {a['title']}...")
-            df = collect(a["id"], months)
+            df, unit = add_period(collect(a["id"], months))
             if len(df) < 10:
                 st.error(f"Too few reviews found for {a['title']} in the last {months} months.")
                 st.stop()
-            apps.append({**a, "df": df})
+            apps.append({**a, "df": df, "unit": unit})
 
         seed = 2026
         for a in apps:
@@ -348,14 +364,15 @@ def data_note(a):
                    f"({first} onwards), not {res['months']} months.")
     with st.expander(f"Which reviews were used for {a['title']}?", expanded=len(apps) == 1):
         st.write(f"**{len(d):,} reviews** collected from Google Play, dated {d.date.min()} to {d.date.max()}. "
-                 f"The AI read **{len(a['sample'])}**: up to {a['per']} random reviews per month"
-                 + (", with extra 1★–2★ reviews." if res["focus"] else ", keeping each month's star mix.")
+                 f"The AI read **{len(a['sample'])}**: up to {a['per']} random reviews per {a['unit']}"
+                 + (", with extra 1★–2★ reviews." if res["focus"] else f", keeping each {a['unit']}'s star mix.")
                  + " Each review read counts for the reviews it stands for, so the percentages stay fair.")
         st.dataframe(a["plan"], hide_index=True, width="stretch")
 
 
 def share_table(t, keys):
     return pd.DataFrame([{"Theme": themes[k]["label"], "Share": wshare(t, has(t, k)),
+                          "Share of 1–2★": wshare(low(t), has(low(t), k)),
                           "Reviews read": int(has(t, k).sum())} for k in keys]
                         ).sort_values("Share", ascending=False)
 
@@ -389,7 +406,14 @@ if res["mode"] == "Analyze one app":
         st.markdown(f"### {rec['headline']}")
 
     st.markdown("#### What users complain about")
-    st.bar_chart(share_table(t, pain_keys).set_index("Theme")["Share"], horizontal=True)
+    st.caption("Most reviews are short 5★ ones like \"good app\", so problems look small as a share of all reviews. "
+               "The 1–2★ column shows how big each problem is among unhappy users.")
+    pt = share_table(t, pain_keys)
+    st.bar_chart(pt.set_index("Theme")["Share of 1–2★"], horizontal=True)
+    st.dataframe(pt.assign(**{"Share of all reviews": pt["Share"].map(lambda x: f"{x:.0%}"),
+                              "Share of 1–2★ reviews": pt["Share of 1–2★"].map(lambda x: f"{x:.0%}")})
+                 [["Theme", "Share of all reviews", "Share of 1–2★ reviews", "Reviews read"]],
+                 hide_index=True, width="stretch")
     show_quotes(t, sorted(pain_keys, key=lambda k: -wshare(t, has(t, k))))
 
     if rec and rec.get("fixes"):
@@ -401,13 +425,16 @@ if res["mode"] == "Analyze one app":
 
     months_list = sorted(t.month.unique())
     if len(months_list) > 1:
-        st.markdown("#### Month by month")
+        st.markdown("#### Week by week" if a["unit"] == "week" else "#### Month by month")
+        st.caption("Share of reviews, with the number of reviews the AI read in brackets. "
+                   "When the number is below 5, a change can be chance, so it is marked ⚪.")
         rows = []
         for k in sorted(pain_keys + love_keys, key=lambda k: (themes[k]["kind"] != "pain", -wshare(t, has(t, k)))):
             row = {"Theme": themes[k]["label"]}
             for m in months_list:
                 tm = t[t.month == m]
-                row[m] = f"{wshare(tm, has(tm, k)):.0%}"
+                n = int(has(tm, k).sum())
+                row[m] = f"{wshare(tm, has(tm, k)):.0%} ({n})" + (" ⚪" if n < 5 else "")
             rows.append(row)
         st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
