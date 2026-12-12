@@ -1,0 +1,32 @@
+id,date,stars,group,themes,summary
+N01,20 Jul,2,negative,delivery_promise;support;switching,Good range and discounts but delivery always late; late-night delivery slots; bot not helpful; weak tracking; considering Apollo/Netmeds
+N02,20 Nov,1,negative,prescription;silent_cancel;returns_quality;support;switching,Valid hospital prescription rejected; free consult offered then order auto-cancelled; old items received; return never picked up; slow AI bot
+N03,15 Jun,1,negative,lab_services;support,Lab results differed from another lab; promised 4-hour callback never came
+N04,23 Sep,1,negative,pricing;support,MRP shown in app higher than MRP printed on product; chat ended and no supervisor callback
+N05,17 Sep,1,negative,prescription;no_update;switching,Waited 5 days with no update; then told prescription stamp was missing; will not order again
+N06,29 Jun,1,negative,delivery_promise;switching,More than half of deliveries late; told 'not responsive' while at home; Apollo 24/7 delivered early
+N07,12 Sep,1,negative,pricing,After full payment was asked to pay extra cash on delivery because prices went up; no clear explanation
+N08,24 Jun,1,negative,delivery_promise;no_update,Promised 10 AM; changed to 10 PM overnight without notice; needed medicine in the morning
+N09,30 Jul,1,negative,delivery_promise;no_update;support;switching,Promised 30 minutes; no delivery after 3+ hours; no update; no support reply
+N10,14 Sep,1,negative,silent_cancel;no_update;support,Injection order cancelled silently a day before delivery; no substitute offered; phone line only for new orders; item still shown in stock
+N11,1 Nov,1,negative,prescription;support;app_performance;switching,Prescription shown verified then rejected after ordering; no support; help section slow; PharmEasy took under 3 minutes
+N12,10 Jul,1,negative,lab_services;support,Vaccine delivered without home administration; no slot booking; promised callbacks never came
+N13,22 Sep,1,negative,delivery_promise;no_update;support;switching,Late 3 times with no alert; had to call order helpline to learn of delay; will stop using
+N14,23 Jun,1,negative,delivery_promise;silent_cancel;no_update;support;switching,No delivery for 10 days; then cancelled without notice; support and chatbot gave false promises
+N15,1 Jul,1,negative,returns_quality;support;switching,Wrong items delivered; return rejected; repeated 48-hour ticket loop; switching apps
+N16,17 Jun,1,negative,lab_services;app_performance,Video consultation failed because of an app bug
+N17,28 Sep,2,negative,delivery_promise;no_update;switching,First online order; delivery date pushed back by a week after ordering; will not buy again
+P01,3 Jun,5,positive,range;price;trust,Uses for years; almost all medicines available; low prices; authentic products
+P02,15 Aug,5,positive,trust;delivery_good,Reliable products; fast delivery; quick doctor support
+P03,8 Aug,5,positive,easy_app;delivery_complaint,App is good but delivery should be faster
+P04,28 Jul,5,positive,easy_app,Simple and easy to use
+P05,15 Jun,5,positive,range;medicine_info;price,Lists 80-90% of medicines needed; accurate salt and substitute information
+P06,6 Mar,5,positive,delivery_good;trust,All orders delivered on time; trusts the TATA name
+P07,4 Jun,5,positive,easy_app;price,Functional app and good prices
+P08,1y ago,5,positive,range,Has medicines not available on other platforms
+P09,31 Dec,5,positive,trust,Trustworthy
+P10,11 Jan,5,positive,easy_app;delivery_good,Easy to use; quick delivery
+P11,22 Jul,5,positive,range;easy_app;medicine_info;lab_good,Most complete health app; good AI features and UI; lab staff and reports on time
+P12,29 Jul,4,positive,order_hidden;medicine_info,Placed orders hidden inside profile and hard to find; likes AI lab report comparison and side-effect info
+P13,29 Jun,5,positive,app_performance,App lags; network errors; blank screen during payment feels untrustworthy
+P14,6 Aug,5,positive,lab_good,Sample collection on time; reports delivered quickly
