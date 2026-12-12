@@ -398,7 +398,7 @@ def bar(df, col, title):
         return
     c = (alt.Chart(d).mark_bar()
          .encode(y=alt.Y("Theme:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320, labelOverlap=False)),
-                 x=alt.X(f"{col}:Q", title=title, axis=alt.Axis(format="%")),
+                 x=alt.X(f"{col}:Q", title=title, axis=alt.Axis(format=".0%")),
                  tooltip=["Theme", alt.Tooltip(f"{col}:Q", format=".0%")])
          .properties(height=36 * len(d) + 50))
     st.altair_chart(c, use_container_width=True)
@@ -426,7 +426,8 @@ if res["mode"] == "Analyze one app":
     data_note(a)
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Reviews collected", f"{len(a['df']):,}")
-    k2.metric("Mention a problem", f"{wshare(t, t.themes.apply(lambda x: any(themes[k]['kind'] == 'pain' for k in x))):.0%}")
+    k2.metric("Mention a problem", f"{wshare(t, t.themes.apply(lambda x: any(k != 'other' and themes[k]['kind'] == 'pain' for k in x))):.0%}",
+              help="Share of all reviews that mention at least one problem. Reviews with no clear topic are not counted.")
     k3.metric("At risk of leaving", f"{wshare(t, t.churn):.0%}")
     k4.metric("Unverified quotes", int((~t.quote_ok).sum()),
               help="Quotes the AI gave that could not be found word for word in the review.")
