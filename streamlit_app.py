@@ -9,6 +9,7 @@ import json
 import random
 import re
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 from google_play_scraper import Sort, reviews, search
@@ -377,7 +378,30 @@ def share_table(t, keys):
     return pd.DataFrame([{"Theme": themes[k]["label"], "Share": wshare(t, has(t, k)),
                           "Share of 1–2★": wshare(low(t), has(low(t), k)),
                           "Reviews read": int(has(t, k).sum())} for k in keys]
-                        ).sort_values("Share", ascending=False)
+                        ).sort_values(["Share of 1–2★", "Share"], ascending=False)
+
+
+def fit(n_rows):
+    """Table height that shows every row (no inner scrolling)."""
+    return 38 + 35 * n_rows
+
+
+def unhappy_share(t, k):
+    return wshare(low(t), has(low(t), k))
+
+
+def bar(df, col, title):
+    """Horizontal bars, biggest first, % axis, full labels."""
+    d = df[df[col] > 0][["Theme", col]]
+    if d.empty:
+        st.caption("Nothing found.")
+        return
+    c = (alt.Chart(d).mark_bar()
+         .encode(y=alt.Y("Theme:N", sort="-x", title=None, axis=alt.Axis(labelLimit=320, labelOverlap=False)),
+                 x=alt.X(f"{col}:Q", title=title, axis=alt.Axis(format="%")),
+                 tooltip=["Theme", alt.Tooltip(f"{col}:Q", format=".0%")])
+         .properties(height=36 * len(d) + 50))
+    st.altair_chart(c, use_container_width=True)
 
 
 def show_quotes(t, keys):
@@ -385,7 +409,8 @@ def show_quotes(t, keys):
         sub = t[has(t, k)]
         if sub.empty:
             continue
-        with st.expander(f"{themes[k]['label']} — {wshare(t, has(t, k)):.0%}"):
+        with st.expander(f"{themes[k]['label']} — {unhappy_share(t, k):.0%} of unhappy users · "
+                         f"{wshare(t, has(t, k)):.0%} of all · {len(sub)} reviews read"):
             for r in sub.head(6).itertuples():
                 flag = "" if r.quote_ok else "  ⚠️ quote not verified"
                 st.markdown(f"`{r.id} · {r.stars}★ · {r.month}` “{r.quote or r.text[:100]}”{flag}")
@@ -403,28 +428,34 @@ if res["mode"] == "Analyze one app":
     k1.metric("Reviews collected", f"{len(a['df']):,}")
     k2.metric("Mention a problem", f"{wshare(t, t.themes.apply(lambda x: any(themes[k]['kind'] == 'pain' for k in x))):.0%}")
     k3.metric("At risk of leaving", f"{wshare(t, t.churn):.0%}")
-    k4.metric("Quotes to check", int((~t.quote_ok).sum()))
+    k4.metric("Unverified quotes", int((~t.quote_ok).sum()),
+              help="Quotes the AI gave that could not be found word for word in the review.")
     rec = a.get("rec")
     if rec and rec.get("headline"):
         st.markdown(f"### {rec['headline']}")
-
-    st.markdown("#### What users complain about")
-    st.caption("Most reviews are short 5★ ones like \"good app\", so problems look small as a share of all reviews. "
-               "The 1–2★ column shows how big each problem is among unhappy users.")
-    pt = share_table(t, pain_keys)
-    st.bar_chart(pt.set_index("Theme")["Share of 1–2★"], horizontal=True)
-    st.dataframe(pt.assign(**{"Share of all reviews": pt["Share"].map(lambda x: f"{x:.0%}"),
-                              "Share of 1–2★ reviews": pt["Share of 1–2★"].map(lambda x: f"{x:.0%}")})
-                 [["Theme", "Share of all reviews", "Share of 1–2★ reviews", "Reviews read"]],
-                 hide_index=True, width="stretch")
-    show_quotes(t, sorted(pain_keys, key=lambda k: -wshare(t, has(t, k))))
+    order = sorted(pain_keys, key=lambda k: (-unhappy_share(t, k), -wshare(t, has(t, k))))
 
     if rec and rec.get("fixes"):
         st.markdown("#### Top 3 fixes")
+        byid = t.set_index("id")
         for i, f in enumerate(rec["fixes"][:3], 1):
-            st.markdown(f"**{i}. {f.get('title', '')}** — {f.get('why', '')}  \n"
-                        f"<small>Evidence: {', '.join(f.get('ids', [])) or 'none'} · Track: {f.get('metric', '')}</small>",
-                        unsafe_allow_html=True)
+            st.markdown(f"**{i}. {f.get('title', '')}** — {f.get('why', '')}")
+            ev = [byid.loc[x] for x in f.get("ids", []) if x in byid.index][:2]
+            lines = [f"> {r.stars}★ “{r.quote or r.text[:100]}”" for r in ev]
+            st.markdown("\n\n".join(lines) + (f"\n\n" if lines else "") +
+                        f"<small>Measure it with: {f.get('metric', '')}</small>", unsafe_allow_html=True)
+
+    st.markdown("#### What users complain about")
+    st.caption("Most reviews are short 5★ ones like \"good app\", so problems look small as a share of all reviews. "
+               "The chart shows how big each problem is among unhappy (1–2★) users.")
+    pt = share_table(t, pain_keys)
+    bar(pt, "Share of 1–2★", "% of unhappy (1–2★) reviews that mention it")
+    st.dataframe(pt.assign(**{"Share of all reviews": pt["Share"].map(lambda x: f"{x:.0%}"),
+                              "Share of 1–2★ reviews": pt["Share of 1–2★"].map(lambda x: f"{x:.0%}")})
+                 [["Theme", "Share of 1–2★ reviews", "Share of all reviews", "Reviews read"]],
+                 hide_index=True, width="stretch", height=fit(len(pt)))
+    st.markdown("**Read what users say**")
+    show_quotes(t, order)
 
     months_list = sorted(t.month.unique())
     if len(months_list) > 1:
@@ -439,10 +470,10 @@ if res["mode"] == "Analyze one app":
                 n = int(has(tm, k).sum())
                 row[m] = f"{wshare(tm, has(tm, k)):.0%} ({n})" + (" ⚪" if n < 5 else "")
             rows.append(row)
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=fit(len(rows)))
 
     st.markdown("#### What users love")
-    st.bar_chart(share_table(t, love_keys).set_index("Theme")["Share"], horizontal=True)
+    bar(share_table(t, love_keys), "Share", "% of all reviews that mention it")
 
     with st.expander("Every review the AI read, with its tags"):
         view = t.assign(themes=t.themes.apply(lambda x: ", ".join(themes[k]["label"] for k in x)))
@@ -461,15 +492,18 @@ else:
     score = []
     for a in apps:
         t = a["tagged"]
-        score.append({"App": a["title"], "Complaint score": sum(wshare(t, has(t, k)) for k in sel),
+        any_sel = t["themes"].apply(lambda x: any(k in x for k in sel))
+        score.append({"App": a["title"], "Complaint score": wshare(t, any_sel),
                       "Play Store rating": round(a.get("score") or 0, 1),
                       "Reviews collected": len(a["df"])})
     sc = pd.DataFrame(score).sort_values("Complaint score").reset_index(drop=True)
     sc.insert(0, "Rank", [f"{i + 1}" for i in range(len(sc))])
     st.markdown(f"#### 🥇 Best for you: **{sc.iloc[0]['App']}**")
-    st.caption("Complaint score = share of reviews about the problems you picked. Lower is better. Based on what users report, not on official data.")
-    st.dataframe(sc.assign(**{"Complaint score": sc["Complaint score"].map(lambda x: f"{x:.0%}")}),
-                 hide_index=True, width="stretch")
+    st.caption("Out of every 100 reviews of the app, how many complain about at least one of the problems you picked "
+               "(each review counted once). Lower is better. Based on what users report, not on official data.")
+    sc["Complaints per 100 reviews"] = sc["Complaint score"].map(lambda x: f"{x * 100:.0f}")
+    st.dataframe(sc[["Rank", "App", "Complaints per 100 reviews", "Play Store rating", "Reviews collected"]],
+                 hide_index=True, width="stretch", height=fit(len(sc)))
 
     st.markdown("#### Problem by problem")
     rows = []
@@ -478,11 +512,12 @@ else:
         for a in apps:
             row[a["title"]] = f"{wshare(a['tagged'], has(a['tagged'], k)):.0%}"
         rows.append(row)
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    st.caption("Share of all reviews of each app that mention the problem.")
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", height=fit(len(rows)))
     st.markdown("#### See the quotes")
     for a in apps:
         st.markdown(f"**{a['title']}**")
-        show_quotes(a["tagged"], sel)
+        show_quotes(a["tagged"], sorted(sel, key=lambda k: -unhappy_share(a["tagged"], k)))
 
 st.divider()
 st.caption("Built by Dharavathu Raghu (IIT Madras) as a product portfolio project. Not affiliated with any app. "
