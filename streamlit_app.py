@@ -153,12 +153,15 @@ def sample_month(df: pd.DataFrame, n: int, focus: bool, rng: random.Random):
 
 
 def add_period(df):
-    """Group by month, or by week when the data covers less than ~6 weeks."""
+    """Group by month, or by week when the data covers less than ~2 months.
+    Each period is labelled with its real dates, so part-periods are visible."""
     d = pd.to_datetime(df["date"])
-    if (d.max() - d.min()).days < 45:
-        monday = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d")
-        return df.assign(month="Week of " + monday), "week"
-    return df, "month"
+    unit = "week" if (d.max() - d.min()).days < 60 else "month"
+    key = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d") if unit == "week" \
+        else d.dt.strftime("%Y-%m")
+    rng_ = d.groupby(key).agg(["min", "max"])
+    names = {k: f"{lo:%Y-%m-%d} to {hi:%d %b}" for k, (lo, hi) in rng_.iterrows()}
+    return df.assign(month=key.map(names)), unit
 
 
 def make_sample(df, per_month, focus, seed):
