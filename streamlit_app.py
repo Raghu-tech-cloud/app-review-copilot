@@ -257,7 +257,7 @@ Return ONLY JSON: {{"headline":"one sentence with a number from the data","fixes
 
 # ---------------------------------------------------------------- page
 st.title("📊 App Review Copilot")
-st.write("Type any Play Store app. The site collects its recent reviews, reads a fair sample with AI, "
+st.write("Type any Play Store app. The website collects its recent reviews, reads a fair sample with AI, "
          "and shows what users complain about, how it changes month by month, and what to fix first.")
 
 with st.sidebar:
@@ -339,6 +339,13 @@ love_keys = [k for k, v in themes.items() if v["kind"] == "love"]
 
 def data_note(a):
     d = a["df"]
+    since = dt.date.today() - dt.timedelta(days=30 * res["months"])
+    first = dt.date.fromisoformat(d.date.min())
+    if len(d) >= MAX_PER_APP and first > since + dt.timedelta(days=2):
+        days = max(1, (dt.date.fromisoformat(d.date.max()) - first).days + 1)
+        st.warning(f"{a['title']} gets about {len(d) // days:,} reviews a day. The site collects at most "
+                   f"{MAX_PER_APP:,} reviews per app, so these results cover only the last {days} days "
+                   f"({first} onwards), not {res['months']} months.")
     with st.expander(f"Which reviews were used for {a['title']}?", expanded=len(apps) == 1):
         st.write(f"**{len(d):,} reviews** collected from Google Play, dated {d.date.min()} to {d.date.max()}. "
                  f"The AI read **{len(a['sample'])}**: up to {a['per']} random reviews per month"
